@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>BrionFit</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+
+<!-- PWA manifest -->
+<link rel="manifest" href="manifest.webmanifest">
+
+<!-- iOS PWA tags -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="BrionFit">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+<!-- Theme color -->
+<meta name="theme-color" content="#1d4ed8">
+
+<link rel="stylesheet" href="styles.css">
+
+<style>
+  /* Mobile-first shell — fills the device viewport, no canvas chrome */
+  html, body {
+    height: 100%;
+    background: var(--bg-page);
+    overscroll-behavior: none;
+  }
+  body {
+    /* iOS safe-area aware */
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  #root, .mobile-shell {
+    width: 100%;
+    height: 100dvh;
+    height: 100vh;
+    position: relative;
+    overflow: hidden;
+    background: var(--bg-page);
+  }
+
+  /* Inside the mobile shell, the .app is full-bleed (no iOS device frame) */
+  .mobile-shell .app {
+    height: 100%;
+  }
+  /* Status-bar padding handled by iOS safe area; app-headers use existing 60px top padding */
+
+  /* Tab bar respects safe area on the iPhone home indicator */
+  .mobile-shell .tab-bar {
+    padding-bottom: max(28px, env(safe-area-inset-bottom));
+  }
+
+  /* Inner screens each render their own <TabBar> at the bottom — hide those
+     and only show the shell's overlay tab bar (which actually controls navigation). */
+  .mobile-shell__screen .tab-bar { display: none !important; }
+
+  /* Constrain all inline SVG icons in buttons / badges / nav contexts so they don't
+     blow up in flex containers. The Icon set uses viewBox without explicit w/h. */
+  .btn-primary svg,
+  .btn-secondary svg,
+  .btn-tertiary svg,
+  .btn-dark svg,
+  .badge svg,
+  .pill svg,
+  .tab svg,
+  .meal-head svg,
+  .list-row svg,
+  .sub-row svg,
+  .install-banner svg {
+    width: 1.1em;
+    height: 1.1em;
+    flex-shrink: 0;
+  }
+  /* Slightly larger for primary CTAs */
+  .btn-primary svg { width: 1.2em; height: 1.2em; }
+  /* Tab-bar icons need to be a touch larger */
+  .tab svg { width: 22px; height: 22px; }
+
+  /* Install prompt */
+  .install-banner {
+    position: fixed;
+    left: 12px; right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom));
+    background: #1c1c1e; color: #fff;
+    border-radius: 18px; padding: 14px 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    z-index: 100;
+    display: flex; gap: 12px; align-items: center;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+  .install-banner__txt { flex: 1; font-size: 13px; line-height: 1.4; }
+  .install-banner__txt b { display: block; font-size: 14px; margin-bottom: 2px; }
+  .install-banner__close {
+    background: rgba(255,255,255,0.1); border: 0; color: #fff;
+    width: 28px; height: 28px; border-radius: 14px; flex-shrink: 0;
+    font-size: 18px; line-height: 1;
+  }
+</style>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script type="text/babel" src="ios-frame.jsx"></script>
+<script type="text/babel" src="screens.jsx"></script>
+<script type="text/babel" src="food-extras.jsx"></script>
+
+<script type="text/babel">
+const { useState, useEffect } = React;
+
+function MobileApp() {
+  const [tab, setTab] = useState('home');
+  const [showInstall, setShowInstall] = useState(false);
+
+  useEffect(() => {
+    // Show iOS-specific install hint if not standalone
+    const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    const standalone = window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
+    if (isIOS && !standalone) {
+      const dismissed = localStorage.getItem('fitflow_install_dismissed');
+      if (!dismissed) setTimeout(() => setShowInstall(true), 1500);
+    }
+  }, []);
+
+  // Build a screen with tab override (so the tab bar inside each screen reflects current tab)
+  const renderScreen = () => {
+    switch (tab) {
+      case 'home':     return <HomeScreen/>;
+      case 'plan':     return <PlanScreen/>;
+      case 'food':     return <FoodScreen/>;
+      case 'progress': return <ProgressScreen/>;
+      case 'me':       return <MedsScreen/>;
+      default:         return <HomeScreen/>;
+    }
+  };
+
+  return (
+    <div className="mobile-shell">
+      {/* Render the active screen, then overlay our own tab bar to control navigation */}
+      <div className="mobile-shell__screen" style={{ position: 'absolute', inset: 0 }}>
+        {renderScreen()}
+      </div>
+      {/* Tab bar overlay — sits on top of any one inside the screen */}
+      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 30 }}>
+        <TabBar active={tab} onChange={setTab}/>
+      </div>
+
+      {showInstall && (
+        <div className="install-banner">
+          <div style={{ width: 36, height: 36, borderRadius: 9, background: 'linear-gradient(135deg,#1d4ed8,#1640a8)', flexShrink: 0 }}/>
+          <div className="install-banner__txt">
+            <b>Instalar BrionFit</b>
+            Toque em <b style={{ display: 'inline' }}>Compartilhar</b> e depois em <b style={{ display: 'inline' }}>Adicionar à Tela de Início</b>.
+          </div>
+          <button className="install-banner__close" onClick={() => { setShowInstall(false); localStorage.setItem('fitflow_install_dismissed', '1'); }}>×</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<MobileApp/>);
+
+// Register service worker for offline support
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+</script>
+
+</body>
+</html>
