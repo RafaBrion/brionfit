@@ -162,15 +162,33 @@ function OnboardingScreen() {
 // ───────────────────────── 2. HOME ─────────────────────────
 function HomeScreen() {
   const [tab, setTab] = React.useState('home');
+  const [userName, setUserName] = usePersisted('user_name', '');
+  const [editingName, setEditingName] = React.useState(false);
+  const displayName = userName?.trim() || 'amigo(a)';
+  const initial = (userName?.trim() || '?').charAt(0).toUpperCase();
+  const goTab = (id) => window.dispatchEvent(new CustomEvent('brionfit_set_tab', { detail: id }));
   return (
     <div className="app">
       <div className="app-scroll">
         <div className="app-header">
-          <div>
+          <div style={{ flex: 1, minWidth: 0 }}>
             <p className="app-header__greet">Segunda · 26 de Abril</p>
-            <h2 className="app-header__name">Olá, Marina</h2>
+            {editingName ? (
+              <input
+                autoFocus
+                defaultValue={userName}
+                placeholder="Seu nome"
+                onBlur={(e) => { setUserName(e.target.value); setEditingName(false); }}
+                onKeyDown={(e) => { if (e.key === 'Enter') { setUserName(e.target.value); setEditingName(false); } }}
+                style={{ font: 'inherit', fontSize: 22, fontWeight: 700, border: 0, borderBottom: '1.5px solid var(--accent)', background: 'transparent', outline: 'none', width: '100%', padding: '2px 0' }}
+              />
+            ) : (
+              <h2 className="app-header__name" onClick={() => setEditingName(true)} style={{ cursor: 'pointer' }}>
+                Olá, {displayName} <span style={{ fontSize: 13, color: 'var(--fg-3)', fontWeight: 500 }}>✎</span>
+              </h2>
+            )}
           </div>
-          <div className="avatar">M</div>
+          <div className="avatar">{initial}</div>
         </div>
 
         {/* Macro overview card */}
@@ -185,10 +203,10 @@ function HomeScreen() {
               </div>
             </div>
             <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
-              <button className="btn-secondary" style={{ flex: 1 }}>
+              <button className="btn-secondary" style={{ flex: 1 }} onClick={() => goTab('food')}>
                 {Icon.plus()} Refeição
               </button>
-              <button className="btn-secondary" style={{ flex: 1 }}>
+              <button className="btn-secondary" style={{ flex: 1 }} onClick={() => goTab('food')}>
                 {Icon.barcode()} Código
               </button>
             </div>
@@ -213,7 +231,7 @@ function HomeScreen() {
                 </div>
               ))}
             </div>
-            <button className="btn-primary" style={{ marginTop: 16 }}>
+            <button className="btn-primary" style={{ marginTop: 16 }} onClick={() => goTab('plan')}>
               {Icon.play('#fff')} Começar treino
             </button>
           </div>
@@ -250,7 +268,7 @@ function HomeScreen() {
                   <div style={{ fontSize: 11, color: 'var(--fg-3)' }}>2 tomados · 1 pendente</div>
                 </div>
               </div>
-              <button style={{ background: 'transparent', border: 0, color: 'var(--accent-deep)', fontWeight: 600, fontSize: 12 }}>Ver todos</button>
+              <button onClick={() => window.dispatchEvent(new CustomEvent('brionfit_set_tab', { detail: 'me' }))} style={{ background: 'transparent', border: 0, color: 'var(--accent-deep)', fontWeight: 600, fontSize: 12 }}>Ver todos</button>
             </div>
             {[
               { n: 'Creatina · 5g',     t: '08:00', done: true },
@@ -390,7 +408,7 @@ function MedsScreen() {
 
         {/* CTAs at bottom */}
         <div style={{ padding: '4px 16px 16px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <button className="btn-secondary" style={{ width: '100%' }}>
+          <button className="btn-secondary" style={{ width: '100%' }} onClick={() => alert('Em breve: cadastro de novo medicamento (nome, horários, dias da semana).')}>
             {Icon.plus()} Adicionar medicamento ou suplemento
           </button>
           <button onClick={resetDay} className="btn-tertiary" style={{ width: '100%' }}>
@@ -615,7 +633,7 @@ function WorkoutFlow_A() {
         </div>
 
         <div style={{ padding: '8px 16px' }}>
-          <button className="btn-primary">Próximo exercício</button>
+          <button className="btn-primary" onClick={() => alert('Próximo exercício carregado.\n\n(No protótipo, isso avança o estado do treino.)')}>Próximo exercício</button>
         </div>
       </div>
     </div>
@@ -697,7 +715,7 @@ function WorkoutFlow_B() {
         </div>
 
         <div style={{ padding: '8px 16px' }}>
-          <button className="btn-primary">Concluir série</button>
+          <button className="btn-primary" onClick={() => alert('Série concluída! Descanso reiniciado.')}>Concluir série</button>
         </div>
       </div>
     </div>
@@ -765,7 +783,7 @@ function WorkoutFlow_C() {
             ))}
           </div>
           <div style={{ padding: '14px 16px 0' }}>
-            <button className="btn-primary">Confirmar substituição</button>
+            <button className="btn-primary" onClick={() => alert('Substituição confirmada. O exercício atual foi trocado.')}>Confirmar substituição</button>
           </div>
         </div>
       </div>

@@ -117,6 +117,12 @@ function MobileApp() {
   const [showInstall, setShowInstall] = useState(false);
 
   useEffect(() => {
+    const handler = (e) => setTab(e.detail);
+    window.addEventListener('brionfit_set_tab', handler);
+    return () => window.removeEventListener('brionfit_set_tab', handler);
+  }, []);
+
+  useEffect(() => {
     // Show iOS-specific install hint if not standalone
     const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
     const standalone = window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;

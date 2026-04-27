@@ -1,5 +1,5 @@
 // BrionFit service worker — offline-first cache
-const CACHE = 'brionfit-v1';
+const CACHE = 'brionfit-v2';
 const ASSETS = [
   './index.html',
   './styles.css',
